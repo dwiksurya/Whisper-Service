@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 
 import httpx
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header
 
 from .config import settings
 from .engine import transcribe_file
@@ -10,6 +10,11 @@ from .schemas import TranscribeResponse, TranscribeUrlRequest
 
 
 app = FastAPI(title="whisper.cpp transcript service", version="1.0.0")
+
+
+def require_api_key(x_api_key: str = Header(default="")):
+    if x_api_key != settings.api_key:
+        raise HTTPException(status_code=401, detail="invalid api key")
 
 
 @app.on_event("startup")
@@ -23,7 +28,7 @@ def health():
 
 
 @app.post("/transcribe", response_model=TranscribeResponse)
-async def transcribe(audio: UploadFile = File(...)):
+async def transcribe(audio: UploadFile = File(...), _=Depends(require_api_key)):
     data = await audio.read()
     if not data:
         raise HTTPException(status_code=400, detail="empty file")
@@ -38,7 +43,7 @@ async def transcribe(audio: UploadFile = File(...)):
 
 
 @app.post("/transcribe-url", response_model=TranscribeResponse)
-async def transcribe_url(req: TranscribeUrlRequest):
+async def transcribe_url(req: TranscribeUrlRequest, _=Depends(require_api_key)):
     with httpx.AsyncClient(timeout=60) as client:
         r = await client.get(req.url)
     if r.status_code != 200:

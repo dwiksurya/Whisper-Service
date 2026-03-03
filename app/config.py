@@ -10,6 +10,8 @@ class Settings(BaseModel):
     whisper_language: str = os.getenv("WHISPER_LANGUAGE", "auto")
     whisper_translate: bool = os.getenv("WHISPER_TRANSLATE", "false").lower() == "true"
     max_audio_mb: int = int(os.getenv("MAX_AUDIO_MB", "50"))
+    api_key: str = os.getenv("API_KEY", "")
+    port: int = int(os.getenv("PORT", "8888"))
 
     @property
     def max_audio_bytes(self) -> int:
@@ -20,6 +22,8 @@ class Settings(BaseModel):
             raise FileNotFoundError(f"whisper-cli not found: {self.whisper_cli_path}")
         if not Path(self.whisper_model_path).exists():
             raise FileNotFoundError(f"model not found: {self.whisper_model_path}")
+        if not self.api_key:
+            raise ValueError("API_KEY is required")
 
 
 settings = Settings()
